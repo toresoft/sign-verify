@@ -29,24 +29,18 @@
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- Override transitive TEST-scope deps flagged by Dependabot (test-only, never shipped):
+        <!-- Override a transitive TEST-scope dep flagged by Dependabot (test-only, never shipped):
              commons-compress (via Testcontainers) — CVE-2024-25710 (DUMP infinite-loop DoS) and
-             CVE-2024-26308 (Pack200 OOM), both fixed in 1.26.0. rhino (via
-             swagger-request-validator -> json-schema-validator) — CVE-2025-66453 (toFixed DoS),
-             fixed in 1.7.15.1. guava (via swagger-request-validator-core) — CVE-2026-102554
-             (CompactHashMap/CompactHashSet/MapMakerInternalMap deserialization allocates arrays
-             sized by an unvalidated stream count, OOM from a tiny payload), fixed in 33.7.2.
-             Pinned via explicit dependencyManagement below so they win over the imported BOMs. -->
+             CVE-2024-26308 (Pack200 OOM), both fixed in 1.26.0. Pinned via explicit
+             dependencyManagement below so it wins over the imported BOMs. -->
         <commons-compress.version>1.28.0</commons-compress.version>
-        <rhino.version>1.7.15.1</rhino.version>
-        <guava.version>33.8.0-jre</guava.version>
         <dss.version>6.5.1</dss.version>
         <resilience4j.version>2.4.0</resilience4j.version>
         <shedlock.version>5.16.0</shedlock.version>
         <testcontainers.version>1.21.4</testcontainers.version>
         <wiremock.version>3.13.2</wiremock.version>
         <archunit.version>1.5.1</archunit.version>
-        <swagger-validator.version>2.43.0</swagger-validator.version>
+        <json-schema-validator.version>3.0.9</json-schema-validator.version>
         <openapi-generator.version>7.28.0</openapi-generator.version>
         <spotless.version>2.44.0</spotless.version>
         <jacoco.version>0.8.16</jacoco.version>
@@ -63,10 +57,11 @@
     <dependencyManagement>
         <dependencies>
             <!-- Pin the transitive Jackson 2.x family (dragged onto the compile classpath by
-                 springdoc/swagger-core, logstash-logback-encoder, and jackson-databind-nullable)
-                 to a patched release. Spring Boot 4.2 manages Jackson 2 only at 2.21.8, so without
-                 this override the Jackson 2 on the classpath falls back to a release that reopens
-                 CVE-2026-23183, CVE-2026-54512, CVE-2026-54513 and CVE-2026-54515 (all fixed in 2.22.1). 2.22.0-2.22.1 are in turn affected by
+                 logstash-logback-encoder and jackson-databind-nullable; springdoc 3 / swagger-core 3
+                 are on Jackson 3) to a patched release. Spring Boot 4.2 manages Jackson 2 only at
+                 2.21.8, so without this override the Jackson 2 on the classpath falls back to a
+                 release that reopens CVE-2026-23183, CVE-2026-54512, CVE-2026-54513 and
+                 CVE-2026-54515 (all fixed in 2.22.1). 2.22.0-2.22.1 are in turn affected by
                  CVE-2026-68497, CVE-2026-19032 and CVE-2026-83557 (fixed in 2.22.2), so pinned to
                  2.22.3, the current patch. Imported first so it wins. Remove once Jackson 2 is fully
                  off the classpath (see jackson-databind-nullable follow-up). -->
@@ -105,21 +100,11 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            <!-- Security overrides for vulnerable transitive test deps (see properties above). -->
+            <!-- Security override for a vulnerable transitive test dep (see properties above). -->
             <dependency>
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-compress</artifactId>
                 <version>${commons-compress.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.mozilla</groupId>
-                <artifactId>rhino</artifactId>
-                <version>${rhino.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.google.guava</groupId>
-                <artifactId>guava</artifactId>
-                <version>${guava.version}</version>
             </dependency>
             <!-- Pin JUnit Jupiter/Platform to the parent's junit-jupiter.version (6.1.3 in Spring
                  Boot 4.2): a BOM imported above otherwise manages them to 5.14.3, which lacks
@@ -390,7 +375,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>2.7.0</version>
+            <version>3.2.1</version>
         </dependency>
         <dependency>
             <groupId>org.openapitools</groupId>
@@ -400,7 +385,7 @@
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
             <artifactId>swagger-annotations</artifactId>
-            <version>2.2.25</version>
+            <version>3.0.0</version>
         </dependency>
 
         <!-- Lets Jackson honour JAXB @XmlID/@XmlIDREF when serialising DSS diagnostic/ETSI
@@ -470,17 +455,14 @@
             <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
+        <!-- JSON Schema validation of API responses against openapi.yaml (OpenApiContractIT).
+             Built on Jackson 3, so it coexists with springdoc 3 / swagger-core 3; the Atlassian
+             swagger-request-validator still needs swagger-core 2 and Jackson 2. -->
         <dependency>
-            <groupId>com.atlassian.oai</groupId>
-            <artifactId>swagger-request-validator-mockmvc</artifactId>
-            <version>${swagger-validator.version}</version>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <version>${json-schema-validator.version}</version>
             <scope>test</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.junit.jupiter</groupId>
-                    <artifactId>junit-jupiter</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
         <!-- Awaitility: poll-and-wait for asynchronous state in ITs (e.g. audit rows written
              by the auditExecutor worker thread). The version is managed by Spring Boot's parent. -->

@@ -17,10 +17,10 @@
  */
 package org.toresoft.signverify.api;
 
-import static com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.toresoft.signverify.api.OpenApiResponseValidator.matchesSpec;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,8 +48,6 @@ class OpenApiContractIT {
   void health_satisfies_openapi() throws Exception {
     when(tslService.isReady()).thenReturn(true);
 
-    mvc.perform(get("/actuator/health"))
-        .andExpect(status().isOk())
-        .andExpect(openApi().isValid("openapi/openapi.yaml"));
+    mvc.perform(get("/actuator/health")).andExpect(status().isOk()).andExpect(matchesSpec());
   }
 }
