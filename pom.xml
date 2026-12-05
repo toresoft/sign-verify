@@ -29,15 +29,9 @@
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- Override a transitive TEST-scope dep flagged by Dependabot (test-only, never shipped):
-             commons-compress (via Testcontainers) — CVE-2024-25710 (DUMP infinite-loop DoS) and
-             CVE-2024-26308 (Pack200 OOM), both fixed in 1.26.0. Pinned via explicit
-             dependencyManagement below so it wins over the imported BOMs. -->
-        <commons-compress.version>1.28.0</commons-compress.version>
         <dss.version>6.5.1</dss.version>
         <resilience4j.version>2.4.0</resilience4j.version>
         <shedlock.version>7.12.0</shedlock.version>
-        <testcontainers.version>1.21.4</testcontainers.version>
         <wiremock.version>3.13.2</wiremock.version>
         <archunit.version>1.5.1</archunit.version>
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
@@ -64,13 +58,6 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
-                <groupId>org.testcontainers</groupId>
-                <artifactId>testcontainers-bom</artifactId>
-                <version>${testcontainers.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <dependency>
                 <groupId>io.sentry</groupId>
                 <artifactId>sentry-bom</artifactId>
                 <version>${sentry.version}</version>
@@ -84,18 +71,12 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            <!-- Security override for a vulnerable transitive test dep (see properties above). -->
-            <dependency>
-                <groupId>org.apache.commons</groupId>
-                <artifactId>commons-compress</artifactId>
-                <version>${commons-compress.version}</version>
-            </dependency>
             <!-- Pin JUnit Jupiter/Platform to the parent's junit-jupiter.version (6.1.3 in Spring
-                 Boot 4.2): a BOM imported above otherwise manages them to 5.14.3, which lacks
-                 computeIfAbsent(Object,Function,Class) and breaks Spring's test extensions. These
-                 must be direct dependencyManagement entries, not a junit-bom import: an imported BOM
-                 does not override versions already managed, so a junit-bom import silently reverts
-                 to 5.14.3 and breaks the test launcher. -->
+                 Boot 4.2): the dss-bom imported above inherits a junit-bom 5.14.4 import from its
+                 sd-dss parent, which lacks computeIfAbsent(Object,Function,Class) and breaks
+                 Spring's test extensions. These must be direct dependencyManagement entries, not a
+                 junit-bom import: an imported BOM does not override versions already managed, so a
+                 junit-bom import silently reverts to 5.14.4 and breaks the test launcher. -->
             <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter</artifactId>
@@ -414,17 +395,17 @@
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>
-            <artifactId>junit-jupiter</artifactId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>
-            <artifactId>postgresql</artifactId>
+            <artifactId>testcontainers-postgresql</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>
-            <artifactId>minio</artifactId>
+            <artifactId>testcontainers-minio</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
