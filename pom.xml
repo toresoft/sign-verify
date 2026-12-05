@@ -36,7 +36,7 @@
         <archunit.version>1.5.1</archunit.version>
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
         <openapi-generator.version>7.28.0</openapi-generator.version>
-        <spotless.version>2.44.0</spotless.version>
+        <spotless.version>3.12.0</spotless.version>
         <jacoco.version>0.8.16</jacoco.version>
         <sentry.version>8.67.0</sentry.version>
         <!-- pgjdbc is managed by the Spring Boot parent (postgresql.version=42.7.14). Override the
