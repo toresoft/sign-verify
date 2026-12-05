@@ -41,7 +41,7 @@
         <rhino.version>1.7.15.1</rhino.version>
         <guava.version>33.8.0-jre</guava.version>
         <dss.version>6.5.1</dss.version>
-        <resilience4j.version>2.2.0</resilience4j.version>
+        <resilience4j.version>2.4.0</resilience4j.version>
         <shedlock.version>5.16.0</shedlock.version>
         <testcontainers.version>1.21.4</testcontainers.version>
         <wiremock.version>3.13.2</wiremock.version>
@@ -327,7 +327,7 @@
         <!-- Resilience4j -->
         <dependency>
             <groupId>io.github.resilience4j</groupId>
-            <artifactId>resilience4j-spring-boot3</artifactId>
+            <artifactId>resilience4j-spring-boot4</artifactId>
             <version>${resilience4j.version}</version>
         </dependency>
         <dependency>
