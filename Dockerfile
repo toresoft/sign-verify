@@ -68,42 +68,41 @@ RUN set -eu; \
 # needs. fontconfig/freetype/ttf-dejavu back the java.desktop (AWT) module so
 # PDFBox font handling never trips on a missing libfontconfig.
 # =============================================================================
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 
-# The version floors carry fixes that the base image does not ship yet:
+# Version floors: each carries a fix that an older base did not ship. alpine:3.25
+# already satisfies all of them, so no package comes from edge any more; they
+# stay as guards, so a stale cached layer or a base regression fails the build
+# instead of silently shipping a vulnerable revision.
 #   libcrypto3/libssl3 >= 3.5.8-r0 — the 2026-08 OpenSSL advisory batch
 #     (CVE-2026-14456/14457, -18798, -54874, -63072..63076, -75803).
 #   libexpat >= 2.9.0-r0 — CVE-2026-77214 (heap buffer over-read in
 #     XML_ParseBuffer) and CVE-2026-102633 (integer overflow in expat_realloc),
 #     on top of the earlier CVE-2026-66046, -76641, -76956, -76957 and -93990.
 #     libexpat is not requested directly; it arrives as a fontconfig dependency,
-#     and naming it here raises the floor on that transitive install. 3.24 now
-#     ships 2.10.0-r0, so it no longer needs edge.
+#     and naming it here raises the floor on that transitive install.
 #   libpng >= 1.6.59-r0 — CVE-2026-46675 (use-after-free of zlib input in
 #     png_read_end after incomplete zTXt/iTXt/iCCP decompression). Pulled in by
 #     freetype.
 #   zlib >= 1.4-r0 — CVE-2026-4738 (out-of-bounds memory access), on top of the
 #     earlier CVE-2026-85091 (heap buffer overflow in 1.3.1.2 through 1.3.2).
-#     Part of the base image, which still carries 1.3.2-r1. 1.4 keeps the
-#     libz.so.1 soname, so dependents need no rebuild.
-#   musl >= 1.2.6-r6 — CVE-2026-107891. Part of the base image, which carries
-#     1.2.6-r3; 3.24 has no r6 yet, so musl and musl-utils (which must match it)
-#     come from edge through the @edge tag: an untagged package never resolves
-#     from a tagged repository, so everything else stays on 3.24. Same 1.2.6
-#     upstream release, so the
-#     ABI the jlink runtime links against is unchanged. Drop the tag and keep the
-#     floor once 3.24 has 1.2.6-r6.
-# `apk upgrade` alone does not get there: the alpine:3.24 digest moves only on
-# point releases and there is no 3.25 branch yet, so CI's layer cache
-# (--cache-from / type=gha) replays this step and keeps the stale revisions.
-# Editing the constraints invalidates the cached layer and forces the upgrade.
-# Floors, not pins: later revisions satisfy them.
-RUN echo '@edge https://dl-cdn.alpinelinux.org/alpine/edge/main' >> /etc/apk/repositories \
- && apk upgrade --no-cache \
+#   musl >= 1.2.6-r6 — CVE-2026-107891. musl-utils must match it.
+#   busybox >= 1.38.0-r9 — CVE-2026-140044 (information disclosure via the
+#     unconfigured httpd document root). busybox-binsh and ssl_client are built
+#     from the same source and versioned in lockstep.
+# `apk upgrade` alone is not enough: the alpine:3.25 digest moves only on point
+# releases, so CI's layer cache (--cache-from / type=gha) replays this step and
+# keeps the stale revisions. Editing the constraints invalidates the cached
+# layer and forces the upgrade. Floors, not pins: later revisions satisfy them.
+# If a fix again ships only in edge, add an '@edge' repository line and tag
+# just the affected packages ('pkg@edge>=x'): untagged packages never resolve
+# from a tagged repository, so everything else stays on 3.25.
+RUN apk upgrade --no-cache \
  && apk add --no-cache fontconfig freetype ttf-dejavu \
       'libcrypto3>=3.5.8-r0' 'libssl3>=3.5.8-r0' 'libexpat>=2.9.0-r0' \
       'libpng>=1.6.59-r0' 'zlib>=1.4-r0' \
-      'musl@edge>=1.2.6-r6' 'musl-utils@edge>=1.2.6-r6' \
+      'musl>=1.2.6-r6' 'musl-utils>=1.2.6-r6' \
+      'busybox>=1.38.0-r9' 'busybox-binsh>=1.38.0-r9' 'ssl_client>=1.38.0-r9' \
  && addgroup -g 10001 app \
  && adduser -u 10001 -G app -s /sbin/nologin -D -H app \
  && mkdir -p /var/lib/sign-verify/dss-cache /var/lib/sign-verify/jobs /var/lib/sign-verify/extract-tmp \
