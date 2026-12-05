@@ -20,37 +20,62 @@ flowchart TB
     subgraph build[Stage 1: build]
         M[maven:3.9-eclipse-temurin-21] --> GO[dependency:go-offline\ncache layer]
         GO --> PKG[mvn package -DskipTests]
-        PKG --> EX[layertools extract]
+        PKG --> EX[jarmode=tools extract --layers]
     end
-    subgraph runtime[Stage 2: runtime]
-        R[eclipse-temurin:21-jre-alpine] --> U[non-root user\nuid:gid 10001]
-        U --> L[layers copied most-stable-first]
+    subgraph jre[Stage 2: jre-build]
+        J[eclipse-temurin:21-jdk-alpine] --> JL[jlink: curated modules\nlocales en, it]
+        JL --> CA[extra intermediate CAs\nimported into cacerts]
+    end
+    subgraph runtime[Stage 3: runtime]
+        R[alpine:3.25] --> PK[apk upgrade + version floors\nfontconfig, freetype, DejaVu]
+        PK --> U[non-root user\nuid:gid 10001]
+        U --> L[jlink runtime + layers\ncopied most-stable-first]
         L --> HC[HEALTHCHECK BusyBox wget]
     end
     EX -->|exploded layers| L
+    CA -->|/javaruntime| L
 
     classDef build fill:#ede7f6,stroke:#6c4f9c,color:#2c1f47
+    classDef jre fill:#dbeeff,stroke:#2f6fbb,color:#0b2e4f
     classDef runtime fill:#e1f5e9,stroke:#2f8a4e,color:#0d3a1d
     class M,GO,PKG,EX build
-    class R,U,L,HC runtime
+    class J,JL,CA jre
+    class R,PK,U,L,HC runtime
 ```
 
 `Dockerfile` security features:
 
-- **Alpine runtime** (`eclipse-temurin:21-jre-alpine`): far smaller attack
-  surface and CVE count than an Ubuntu/glibc base.
+- **Bare Alpine runtime** (`alpine:3.25`): no package manager extras, no full
+  JDK/JRE, far smaller attack surface and CVE count than an Ubuntu/glibc base.
+  Only the native libraries the runtime needs are installed: `fontconfig`,
+  `freetype` and the DejaVu fonts back the `java.desktop` (AWT) module used by
+  PDFBox for PAdES.
+- **Custom jlink runtime**: built on the Temurin Alpine JDK, so it links against
+  musl and runs natively on Alpine. It contains a hand-curated module list
+  (reflection-heavy stacks such as Spring, Hibernate and DSS defeat `jdeps`)
+  and only the `en` and `it` locales.
+- **Security patches applied at build time**: `apk upgrade` plus version floors
+  on the packages with recent CVE fixes (OpenSSL, expat, libpng, zlib, musl,
+  BusyBox). The floors are not pins: a newer revision satisfies them, and a
+  stale cached layer that does not meet them fails the build instead of
+  shipping a vulnerable package. Everything comes from the stable 3.25 branch;
+  no package is taken from `edge`.
+- **Extra intermediate CAs**: some national Trusted List endpoints omit the
+  intermediate certificate from their TLS chain. The certificates in
+  [`docker/tls-certs/`](../../docker/tls-certs/README.md) are imported into the
+  runtime truststore so DSS can download those lists.
 - **Non-root user** `uid:gid = 10001:10001`, declared numerically so
   orchestrators can enforce `runAsNonRoot`.
 - **HEALTHCHECK** via BusyBox `wget` → no extra package installed.
-- **Layered jar** (extracted with `layertools`): the most stable layers
-  (dependencies) come first, optimising cache.
+- **Layered jar** (extracted with `-Djarmode=tools extract --layers`): the most
+  stable layers (dependencies) come first, optimising cache.
 - **Exec-form** entrypoint → the app is PID 1 and receives `SIGTERM` for
   graceful shutdown (`server.shutdown: graceful`).
 - `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError`;
   JDK 21 honours cgroup limits (`UseContainerSupport`).
 
 The image exposes port **8080** and creates/owns the only writable directory
-`/var/lib/sign-verify` (subdirs `dss-cache`, `jobs`).
+`/var/lib/sign-verify` (subdirs `dss-cache`, `jobs`, `extract-tmp`).
 
 ## 2.2 Local development: `docker-compose.yml`
 

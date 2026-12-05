@@ -20,30 +20,57 @@ flowchart TB
     subgraph build["Fase 1: compilazione"]
         M[maven:3.9-eclipse-temurin-21] --> GO["dependency:go-offline\nlivello di cache"]
         GO --> PKG[mvn package -DskipTests]
-        PKG --> EX[layertools extract]
+        PKG --> EX["jarmode=tools extract --layers"]
     end
-    subgraph runtime["Fase 2: esecuzione"]
-        R[eclipse-temurin:21-jre-alpine] --> U["utente senza privilegi\nuid:gid 10001"]
-        U --> L["livelli copiati dal più stabile"]
+    subgraph jre["Fase 2: runtime Java"]
+        J[eclipse-temurin:21-jdk-alpine] --> JL["jlink: moduli selezionati\nlocale en, it"]
+        JL --> CA["CA intermedie aggiuntive\nimportate in cacerts"]
+    end
+    subgraph runtime["Fase 3: esecuzione"]
+        R["alpine:3.25"] --> PK["apk upgrade + versioni minime\nfontconfig, freetype, DejaVu"]
+        PK --> U["utente senza privilegi\nuid:gid 10001"]
+        U --> L["runtime jlink + livelli\ncopiati dal più stabile"]
         L --> HC["HEALTHCHECK con wget di BusyBox"]
     end
     EX -->|livelli estratti| L
+    CA -->|/javaruntime| L
 
     classDef build fill:#ede7f6,stroke:#6c4f9c,color:#2c1f47
+    classDef jre fill:#dbeeff,stroke:#2f6fbb,color:#0b2e4f
     classDef runtime fill:#e1f5e9,stroke:#2f8a4e,color:#0d3a1d
     class M,GO,PKG,EX build
-    class R,U,L,HC runtime
+    class J,JL,CA jre
+    class R,PK,U,L,HC runtime
 ```
 
 Caratteristiche di sicurezza del `Dockerfile`:
 
-- **Base Alpine** (`eclipse-temurin:21-jre-alpine`): superficie d'attacco e
-  numero di vulnerabilità note molto inferiori rispetto a una base Ubuntu/glibc.
+- **Base Alpine essenziale** (`alpine:3.25`): niente pacchetti superflui né JDK
+  o JRE completi, quindi superficie d'attacco e numero di vulnerabilità note
+  molto inferiori rispetto a una base Ubuntu/glibc. Si installano solo le
+  librerie native che servono al runtime: `fontconfig`, `freetype` e i font
+  DejaVu supportano il modulo `java.desktop` (AWT), usato da PDFBox per PAdES.
+- **Runtime Java su misura, creato con jlink**: è costruito sul JDK Temurin per
+  Alpine, quindi è collegato a musl e gira nativamente su Alpine. Contiene un
+  elenco di moduli scelto a mano (Spring, Hibernate e DSS usano molto la
+  reflection, che `jdeps` non riesce ad analizzare) e solo le localizzazioni
+  `en` e `it`.
+- **Patch di sicurezza applicate in fase di build**: `apk upgrade` più una
+  versione minima per i pacchetti con correzioni di CVE recenti (OpenSSL, expat,
+  libpng, zlib, musl, BusyBox). Sono soglie, non versioni bloccate: una
+  revisione più recente le soddisfa, mentre un livello in cache troppo vecchio
+  fa fallire la build invece di distribuire un pacchetto vulnerabile. Tutto
+  proviene dal ramo stabile 3.25; nessun pacchetto viene preso da `edge`.
+- **CA intermedie aggiuntive**: alcuni endpoint nazionali delle Trusted List non
+  inviano il certificato intermedio nella catena TLS. I certificati in
+  [`docker/tls-certs/`](../../docker/tls-certs/README.md) vengono importati nel
+  truststore del runtime, così DSS riesce a scaricare quelle liste.
 - **Utente senza privilegi di root**, `uid:gid = 10001:10001`, dichiarato in
   forma numerica così che gli orchestratori possano imporre `runAsNonRoot`.
 - **HEALTHCHECK** con il `wget` di BusyBox, senza installare pacchetti aggiuntivi.
-- **Jar a livelli**, estratto con `layertools`: i livelli più stabili, cioè le
-  dipendenze, vengono prima, e la cache viene riusata più spesso.
+- **Jar a livelli**, estratto con `-Djarmode=tools extract --layers`: i livelli
+  più stabili, cioè le dipendenze, vengono prima, e la cache viene riusata più
+  spesso.
 - Avvio in **exec form** → l'applicazione è il processo 1 e riceve `SIGTERM` per
   l'arresto controllato (`server.shutdown: graceful`).
 - `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError`;
@@ -51,7 +78,7 @@ Caratteristiche di sicurezza del `Dockerfile`:
 
 L'immagine espone la porta **8080** e crea l'unica directory scrivibile,
 `/var/lib/sign-verify`, di cui è proprietaria (con le sottodirectory
-`dss-cache` e `jobs`).
+`dss-cache`, `jobs` ed `extract-tmp`).
 
 ## 2.2 Sviluppo locale: `docker-compose.yml`
 
