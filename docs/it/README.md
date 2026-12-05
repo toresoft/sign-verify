@@ -63,7 +63,7 @@ deprecazione.
 
 ## Architettura in breve
 
-Il servizio è un'applicazione **Spring Boot 4.1 / Java 21** con architettura
+Il servizio è un'applicazione **Spring Boot 4.2 / Java 21** con architettura
 **esagonale** (porte e adattatori), verificata da ArchUnit. Package radice
 `org.toresoft.signverify`:
 

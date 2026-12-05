@@ -20,7 +20,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.0</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -37,112 +37,36 @@
              (CompactHashMap/CompactHashSet/MapMakerInternalMap deserialization allocates arrays
              sized by an unvalidated stream count, OOM from a tiny payload), fixed in 33.7.2.
              Pinned via explicit dependencyManagement below so they win over the imported BOMs. -->
-        <commons-compress.version>1.27.1</commons-compress.version>
+        <commons-compress.version>1.28.0</commons-compress.version>
         <rhino.version>1.7.15.1</rhino.version>
-        <guava.version>33.7.2-jre</guava.version>
-        <!-- Spring Boot 4.1 starter-test transitively depends on JUnit Jupiter 6.0.3, but the
-             parent POM manages it to 5.14.3 which lacks computeIfAbsent(Object,Function,Class).
-             Override to align with what starter-test expects and what Spring’s test extensions
-             are compiled against. -->
-        <junit-jupiter.version>6.0.3</junit-jupiter.version>
-        <dss.version>6.5</dss.version>
+        <guava.version>33.8.0-jre</guava.version>
+        <dss.version>6.5.1</dss.version>
         <resilience4j.version>2.2.0</resilience4j.version>
         <shedlock.version>5.16.0</shedlock.version>
-        <testcontainers.version>1.20.4</testcontainers.version>
-        <wiremock.version>3.10.0</wiremock.version>
-        <archunit.version>1.3.0</archunit.version>
+        <testcontainers.version>1.21.4</testcontainers.version>
+        <wiremock.version>3.13.2</wiremock.version>
+        <archunit.version>1.5.1</archunit.version>
         <swagger-validator.version>2.43.0</swagger-validator.version>
-        <openapi-generator.version>7.10.0</openapi-generator.version>
+        <openapi-generator.version>7.28.0</openapi-generator.version>
         <spotless.version>2.44.0</spotless.version>
-        <jacoco.version>0.8.12</jacoco.version>
-        <sentry.version>8.48.0</sentry.version>
-        <!-- logback is pulled in transitively by spring-boot-starter-logging and its version is
-             managed by the Spring Boot parent (which defines <logback.version>). Override the
-             property to force a patched release past the parent's 1.5.34: CVE-2026-10532
-             (object injection via HardenedObjectInputStream, fixed in 1.5.35) is resolved by 1.5.38,
-             the current actively-developed release. Safe to bump here because logback-spring.xml
-             uses no Janino-based conditional (<if>/<then>/<else>) processing, which 1.5.37 removed. -->
-        <logback.version>1.5.38</logback.version>
-        <!-- pgjdbc is managed by the Spring Boot parent (postgresql.version=42.7.11). Override the
-             property to a patched release: CVE-2026-54291 (silent SCRAM channel-binding downgrade —
-             channelBinding=require is not enforced, defeating the MITM protection it promises)
-             affects 42.7.4–42.7.11 and is fixed in 42.7.12. Bumped to 42.7.13, the current release. -->
-        <postgresql.version>42.7.13</postgresql.version>
-        <!-- Jackson 3 (tools.jackson) is managed by the Spring Boot parent, which imports
-             tools.jackson:jackson-bom at jackson-bom.version=3.1.4. Override the property to a
-             patched release: CVE-2026-59889 (@JsonView bypassed for @JsonUnwrapped container
-             properties on deserialization, letting crafted input write fields restricted to a
-             higher-privileged view) is fixed in 3.1.5; CVE-2026-68497 (unbounded number parse DoS
-             in Duration / XMLGregorianCalendar deserialization), CVE-2026-19032 (Path
-             deserialization resolves any installed FileSystemProvider scheme) and CVE-2026-83557
-             (Comparable missing from DefaultBaseTypeLimitingValidator's unsafe base types) affect
-             3.0.0 through 3.1.5 and are fixed in 3.1.6. Bumped to 3.1.7, the current patch on the
-             3.1 line the parent tracks. The Jackson 2.x family carries the same fixes and is pinned
-             separately via the com.fasterxml jackson-bom import below. -->
-        <jackson-bom.version>3.1.7</jackson-bom.version>
-        <!-- HttpComponents Core 5 is managed by the Spring Boot parent (httpcore5.version=5.4.2),
-             which drives both httpcore5 and httpcore5-h2. It reaches the classpath transitively via
-             httpclient5 (DSS dss-service and awssdk apache5-client). Override the property to the
-             patched 5.4.3, which fixes two remote DoS issues affecting 5.0–5.4.2:
-             CVE-2026-54399 (no bound on HTTP header/request-line length in the default config) and
-             CVE-2026-54428 (HPackDecoder accepts an unlimited HTTP/2 header list before the
-             SETTINGS ACK). -->
-        <httpcore5.version>5.4.3</httpcore5.version>
-        <!-- HttpComponents Client 5 is managed by the Spring Boot parent (httpclient5.version=5.6.1)
-             and pulled in transitively by DSS dss-service and awssdk apache5-client. Override the
-             property to a patched release: CVE-2026-64607 (a Content-Encoding decode error leaks the
-             connection instead of releasing it, exhausting the pool — affects 5.0.0 onward) is fixed
-             in 5.6.3. Bumped to 5.6.4, the current patch on that line. -->
-        <httpclient5.version>5.6.4</httpclient5.version>
-        <!-- Log4j 2 is managed by the Spring Boot parent (log4j2.version=2.25.4); only log4j-api
-             reaches the classpath, via the log4j-to-slf4j bridge that spring-boot-starter-logging
-             installs so any Log4j-based library routes through Logback. Override the property to the
-             patched 2.25.5: CVE-2026-49844 (MapMessage.asJson() emits non-finite floats as bare NaN /
-             Infinity, producing invalid JSON that can corrupt a downstream log pipeline) affects
-             2.13.1–2.25.4 and 2.26.0. Staying on the 2.25.x line keeps the diff minimal; 2.26.1 is
-             the equivalent fix on the newer line if the parent moves there. -->
-        <log4j2.version>2.25.5</log4j2.version>
-        <!-- Embedded Tomcat is managed by the Spring Boot parent (tomcat.version=11.0.22) and
-             ships as the servlet container via spring-boot-starter-web. Override the property to
-             11.0.25, which fixes three advisories affecting 11.0.0-M1 through 11.0.24:
-             CVE-2026-65905 (a DIGEST-authenticated request made on the upper boundary of the nonce
-             replay window can be replayed once), CVE-2026-65182 (a security constraint on a longer
-             path declared before a more restrictive one on a shorter sub-path lets the shorter
-             constraint be bypassed) and CVE-2026-68525 (FORM authentication lets a constraint that
-             grants POST but not GET on a resource be bypassed). This service authenticates through
-             spring-boot-starter-oauth2-resource-server, not Tomcat's DIGEST/FORM authenticators, so
-             only the constraint-ordering issue is even theoretically reachable — bumped anyway to
-             keep the container free of known criticals. -->
-        <tomcat.version>11.0.25</tomcat.version>
-        <!-- Spring Framework is managed by the Spring Boot parent (spring-framework.version=7.0.8).
-             Override the property to 7.0.9, which fixes two spring-webmvc advisories affecting
-             7.0.0 through 7.0.8: CVE-2026-47884 (XsltView resolves an unrestricted path, giving
-             SSRF / RCE when a "/**" mapping renders a view whose name is not set explicitly) and
-             CVE-2026-47890 (Server-Sent Event stream corruption while rendering view fragments).
-             This service is a JSON REST API with no XsltView, view fragments or SSE endpoints, so
-             neither is reachable — bumped anyway to keep the classpath free of known criticals.
-             Spring Boot 4.1.1 manages 7.0.9; drop the override once the parent moves there. -->
-        <spring-framework.version>7.0.9</spring-framework.version>
-        <!-- OpenTelemetry is managed by the Spring Boot parent (opentelemetry.version=1.62.0, which
-             drives the opentelemetry-bom) and reaches the runtime classpath via
-             spring-boot-opentelemetry. Override the property to 1.67.0: CVE-2026-118259
-             (W3CTraceContextPropagator.extract() regex backtracking gives quadratic CPU on a crafted
-             tracestate header with long runs of spaces/tabs) affects every release before 1.67.0.
-             Drop the override once the parent manages 1.67.0 or later. -->
-        <opentelemetry.version>1.67.0</opentelemetry.version>
+        <jacoco.version>0.8.16</jacoco.version>
+        <sentry.version>8.67.0</sentry.version>
+        <!-- pgjdbc is managed by the Spring Boot parent (postgresql.version=42.7.14). Override the
+             property to 42.7.15, the current release. 42.7.12 fixed CVE-2026-54291 (silent SCRAM
+             channel-binding downgrade); keep the override at or above that floor. -->
+        <postgresql.version>42.7.15</postgresql.version>
         <!-- AWS SDK v2 is NOT managed by the Spring Boot parent; pin the BOM explicitly. Used by
              the S3 DocumentStoragePort adapter (see app.storage.type=s3). -->
-        <awssdk.version>2.49.0</awssdk.version>
+        <awssdk.version>2.60.0</awssdk.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
             <!-- Pin the transitive Jackson 2.x family (dragged onto the compile classpath by
                  springdoc/swagger-core, logstash-logback-encoder, and jackson-databind-nullable)
-                 to a patched release. Spring Boot 4.1 manages only Jackson 3 (tools.jackson), so
-                 without this override the Jackson 2 on the classpath falls back to the parent-less
-                 default 2.21.4, reopening CVE-2026-23183, CVE-2026-54512, CVE-2026-54513 and
-                 CVE-2026-54515 (all fixed in 2.22.1). 2.22.0-2.22.1 are in turn affected by
+                 to a patched release. Spring Boot 4.2 manages Jackson 2 only at 2.21.8, so without
+                 this override the Jackson 2 on the classpath falls back to a release that reopens
+                 CVE-2026-23183, CVE-2026-54512, CVE-2026-54513 and CVE-2026-54515 (all fixed in 2.22.1). 2.22.0-2.22.1 are in turn affected by
                  CVE-2026-68497, CVE-2026-19032 and CVE-2026-83557 (fixed in 2.22.2), so pinned to
                  2.22.3, the current patch. Imported first so it wins. Remove once Jackson 2 is fully
                  off the classpath (see jackson-databind-nullable follow-up). -->
@@ -197,11 +121,12 @@
                 <artifactId>guava</artifactId>
                 <version>${guava.version}</version>
             </dependency>
-            <!-- Force JUnit Jupiter 6.0.3: Spring Boot 4.1 starter-test expects it but the parent
-                 POM manages it to 5.14.3 which lacks computeIfAbsent(Object,Function,Class). These
+            <!-- Pin JUnit Jupiter/Platform to the parent's junit-jupiter.version (6.1.3 in Spring
+                 Boot 4.2): a BOM imported above otherwise manages them to 5.14.3, which lacks
+                 computeIfAbsent(Object,Function,Class) and breaks Spring's test extensions. These
                  must be direct dependencyManagement entries, not a junit-bom import: an imported BOM
-                 does not override the versions the Spring Boot parent already manages directly, so a
-                 junit-bom import silently reverts to 5.14.3 and breaks the test launcher. -->
+                 does not override versions already managed, so a junit-bom import silently reverts
+                 to 5.14.3 and breaks the test launcher. -->
             <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter</artifactId>
@@ -377,25 +302,26 @@
              dot in rfc822Name / URI) and CVE-2026-13506 (lazy ASN.1 sequence forcing resets the
              nesting-depth guard), both fixed in 1.85. 1.85 rejects trailing bytes after the CMS
              SignedData, which DSS 6.4 passed through from the zero-padded PAdES /Contents, so the
-             bump requires DSS 6.5 (built against BouncyCastle 1.85). bcprov and bcpkix are kept on
+             bump requires DSS 6.5 or later (DSS 6.5.1 is built against BouncyCastle 1.86; 1.87 is the
+             current release). bcprov and bcpkix are kept on
              the same release as DSS (bcpkix pulls bcutil at its own version) to avoid a
              mixed-version provider. -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
-            <version>1.85</version>
+            <version>1.87</version>
         </dependency>
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcpkix-jdk18on</artifactId>
-            <version>1.85</version>
+            <version>1.87</version>
         </dependency>
 
         <!-- Commons Lang3 (DSS 6.4+ requires Strings class introduced in 3.18.0) -->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
-            <version>3.18.0</version>
+            <version>3.22.0</version>
         </dependency>
 
         <!-- Resilience4j -->
@@ -469,7 +395,7 @@
         <dependency>
             <groupId>org.openapitools</groupId>
             <artifactId>jackson-databind-nullable</artifactId>
-            <version>0.2.6</version>
+            <version>0.2.13</version>
         </dependency>
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
