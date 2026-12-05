@@ -24,17 +24,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.toresoft.signverify.domain.model.ApiKey;
@@ -43,16 +40,13 @@ import org.toresoft.signverify.domain.port.PasswordHasherPort;
 import org.toresoft.signverify.persistence.ApiKeyRepository;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 @ActiveProfiles("test")
 class TsdSmokeTest {
 
-  @Autowired private TestRestTemplate rest;
+  @Autowired private RestTestClient rest;
   @Autowired private ApiKeyRepository keys;
   @Autowired private PasswordHasherPort hasher;
-
-  @Value("${local.server.port}")
-  private int port;
 
   private String apiKey;
 
@@ -68,17 +62,12 @@ class TsdSmokeTest {
     k.setEnabled(true);
     k.setCreatedAt(Instant.now());
     keys.save(k);
-    System.out.println("[TsdSmokeTest] port=" + port);
   }
 
   @Test
   void tsd_verification_endpoint_returns_200() throws Exception {
     byte[] tsdBytes =
         new ClassPathResource("assets/tsd/sample-rfc5544.tsd").getInputStream().readAllBytes();
-
-    var headers = new HttpHeaders();
-    headers.set("X-API-Key", apiKey);
-    headers.setContentType(MediaType.MULTIPART_FORM_DATA);
 
     MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
     body.add(
@@ -88,17 +77,20 @@ class TsdSmokeTest {
             .getResource());
     body.add("metadata", "{\"reports\":[\"simple\"]}");
 
-    HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
+    EntityExchangeResult<String> response =
+        rest.post()
+            .uri("/api/v1/verifications")
+            .header("X-API-Key", apiKey)
+            .contentType(MediaType.MULTIPART_FORM_DATA)
+            .body(body)
+            .exchange()
+            .returnResult(String.class);
 
-    ResponseEntity<String> response =
-        rest.postForEntity(
-            "http://localhost:" + port + "/api/v1/verifications", request, String.class);
-
-    assertThat(response.getStatusCode())
+    assertThat(response.getStatus())
         .as("TSD verification should return 200, not a parse/auth error")
         .isEqualTo(HttpStatus.OK);
 
-    String responseBody = response.getBody();
+    String responseBody = response.getResponseBody();
     assertThat(responseBody).isNotNull();
     assertThat(responseBody).contains("\"indication\"");
     assertThat(responseBody).contains("\"signatureFormat\"");
