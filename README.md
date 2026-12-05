@@ -122,7 +122,7 @@ The database schema is managed by Flyway (`db/migration`), with Hibernate in
 
 ### Prerequisites
 
-- JDK 21 (e.g. via SDKMAN) and Maven 3.9+
+- JDK 25 (e.g. via SDKMAN) and Maven 3.9+
 - Docker / Docker Compose (for the containerised stacks)
 
 ### a) Local host (in-memory H2)

@@ -4,7 +4,7 @@
 # Java bytecode is platform-neutral, so a glibc Maven image is fine here even
 # though the final runtime is musl/Alpine.
 # =============================================================================
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /build
 
 # Dependency layer: cached as long as pom.xml is unchanged.
@@ -23,7 +23,7 @@ RUN mvn -B -e -ntp -DskipTests clean package \
 # gnupg/sqlite/coreutils via the Temurin base) is thrown away; only /javaruntime
 # is copied forward.
 # =============================================================================
-FROM eclipse-temurin:21-jdk-alpine AS jre-build
+FROM eclipse-temurin:25-jdk-alpine AS jre-build
 
 # Explicit, curated module set. Reflection-heavy stacks (Spring, Hibernate, DSS)
 # defeat jdeps' static analysis, so the list is maintained by hand:
@@ -126,7 +126,7 @@ USER 10001:10001
 
 EXPOSE 8080
 
-# JDK 21 already honours cgroup limits (UseContainerSupport on by default).
+# JDK 25 already honours cgroup limits (UseContainerSupport on by default).
 # Extra/operator JVM flags can be appended through JAVA_TOOL_OPTIONS at runtime.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
 

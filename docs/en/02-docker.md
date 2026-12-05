@@ -18,12 +18,12 @@ docker pull toresoft/sign-verify:latest
 ```mermaid
 flowchart TB
     subgraph build[Stage 1: build]
-        M[maven:3.9-eclipse-temurin-21] --> GO[dependency:go-offline\ncache layer]
+        M[maven:3.9-eclipse-temurin-25] --> GO[dependency:go-offline\ncache layer]
         GO --> PKG[mvn package -DskipTests]
         PKG --> EX[jarmode=tools extract --layers]
     end
     subgraph jre[Stage 2: jre-build]
-        J[eclipse-temurin:21-jdk-alpine] --> JL[jlink: curated modules\nlocales en, it]
+        J[eclipse-temurin:25-jdk-alpine] --> JL[jlink: curated modules\nlocales en, it]
         JL --> CA[extra intermediate CAs\nimported into cacerts]
     end
     subgraph runtime[Stage 3: runtime]
@@ -72,7 +72,7 @@ flowchart TB
 - **Exec-form** entrypoint → the app is PID 1 and receives `SIGTERM` for
   graceful shutdown (`server.shutdown: graceful`).
 - `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError`;
-  JDK 21 honours cgroup limits (`UseContainerSupport`).
+  JDK 25 honours cgroup limits (`UseContainerSupport`).
 
 The image exposes port **8080** and creates/owns the only writable directory
 `/var/lib/sign-verify` (subdirs `dss-cache`, `jobs`, `extract-tmp`).

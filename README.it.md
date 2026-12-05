@@ -120,7 +120,7 @@ Il database è gestito da Flyway (`db/migration`), con Hibernate in `ddl-auto: v
 
 ### Prerequisiti
 
-- JDK 21, per esempio installato con SDKMAN, e Maven 3.9 o successivo
+- JDK 25, per esempio installato con SDKMAN, e Maven 3.9 o successivo
 - Docker e Docker Compose, per gli ambienti in container
 
 ### a) Sviluppo sulla macchina locale (H2 in memoria)

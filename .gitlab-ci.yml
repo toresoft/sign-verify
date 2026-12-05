@@ -36,7 +36,7 @@ cache:
 # default: interruptible + retry per job transienti                            #
 # --------------------------------------------------------------------------- #
 default:
-  image: maven:3.9-eclipse-temurin-21
+  image: maven:3.9-eclipse-temurin-25
   interruptible: true
   retry:
     max: 2
@@ -270,7 +270,7 @@ security:dependency-scan:
       policy: pull
   script:
     - |
-      docker run --rm -v "$CI_PROJECT_DIR:/src" -w /src maven:3.9-eclipse-temurin-21 \
+      docker run --rm -v "$CI_PROJECT_DIR:/src" -w /src maven:3.9-eclipse-temurin-25 \
         mvn -B -ntp -DskipTests -DincludeTestScope=true -Dmaven.repo.local=/src/.m2/repository \
         org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom
       status=0

@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - run: mvn -B -ntp spotless:check
 
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - run: mvn -B -ntp verify
       # Diagnostic only — nothing downstream consumes these reports. Kept non-fatal
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - run: mvn -B -ntp -DskipTests package
       - uses: actions/upload-artifact@v7
@@ -273,7 +273,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       # Resolve the full transitive dependency set into a CycloneDX SBOM (concrete versions), then
       # point OSV at the SBOM. Scanning the raw pom.xml instead makes OSV do live Maven-registry

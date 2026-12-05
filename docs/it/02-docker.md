@@ -18,12 +18,12 @@ docker pull toresoft/sign-verify:latest
 ```mermaid
 flowchart TB
     subgraph build["Fase 1: compilazione"]
-        M[maven:3.9-eclipse-temurin-21] --> GO["dependency:go-offline\nlivello di cache"]
+        M[maven:3.9-eclipse-temurin-25] --> GO["dependency:go-offline\nlivello di cache"]
         GO --> PKG[mvn package -DskipTests]
         PKG --> EX["jarmode=tools extract --layers"]
     end
     subgraph jre["Fase 2: runtime Java"]
-        J[eclipse-temurin:21-jdk-alpine] --> JL["jlink: moduli selezionati\nlocale en, it"]
+        J[eclipse-temurin:25-jdk-alpine] --> JL["jlink: moduli selezionati\nlocale en, it"]
         JL --> CA["CA intermedie aggiuntive\nimportate in cacerts"]
     end
     subgraph runtime["Fase 3: esecuzione"]
@@ -74,7 +74,7 @@ Caratteristiche di sicurezza del `Dockerfile`:
 - Avvio in **exec form** → l'applicazione è il processo 1 e riceve `SIGTERM` per
   l'arresto controllato (`server.shutdown: graceful`).
 - `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError`;
-  JDK 21 rispetta i limiti cgroup (`UseContainerSupport`).
+  JDK 25 rispetta i limiti cgroup (`UseContainerSupport`).
 
 L'immagine espone la porta **8080** e crea l'unica directory scrivibile,
 `/var/lib/sign-verify`, di cui è proprietaria (con le sottodirectory
