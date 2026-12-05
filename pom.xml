@@ -56,22 +56,6 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- Pin the transitive Jackson 2.x family (dragged onto the compile classpath by
-                 logstash-logback-encoder and jackson-databind-nullable; springdoc 3 / swagger-core 3
-                 are on Jackson 3) to a patched release. Spring Boot 4.2 manages Jackson 2 only at
-                 2.21.8, so without this override the Jackson 2 on the classpath falls back to a
-                 release that reopens CVE-2026-23183, CVE-2026-54512, CVE-2026-54513 and
-                 CVE-2026-54515 (all fixed in 2.22.1). 2.22.0-2.22.1 are in turn affected by
-                 CVE-2026-68497, CVE-2026-19032 and CVE-2026-83557 (fixed in 2.22.2), so pinned to
-                 2.22.3, the current patch. Imported first so it wins. Remove once Jackson 2 is fully
-                 off the classpath (see jackson-databind-nullable follow-up). -->
-            <dependency>
-                <groupId>com.fasterxml.jackson</groupId>
-                <artifactId>jackson-bom</artifactId>
-                <version>2.22.3</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
             <dependency>
                 <groupId>eu.europa.ec.joinup.sd-dss</groupId>
                 <artifactId>dss-bom</artifactId>
@@ -359,7 +343,7 @@
         <dependency>
             <groupId>net.logstash.logback</groupId>
             <artifactId>logstash-logback-encoder</artifactId>
-            <version>7.4</version>
+            <version>9.0</version>
         </dependency>
         <!-- Sentry (optional — empty DSN = no-op) -->
         <dependency>
