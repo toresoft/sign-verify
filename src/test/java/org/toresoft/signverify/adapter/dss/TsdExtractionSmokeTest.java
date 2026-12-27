@@ -24,17 +24,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.toresoft.signverify.domain.model.ApiKey;
@@ -44,17 +41,14 @@ import org.toresoft.signverify.domain.port.PasswordHasherPort;
 import org.toresoft.signverify.persistence.ApiKeyRepository;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 @ActiveProfiles("test")
 class TsdExtractionSmokeTest {
 
-  @Autowired private TestRestTemplate rest;
+  @Autowired private RestTestClient rest;
   @Autowired private ExtractionPort extractor;
   @Autowired private ApiKeyRepository keys;
   @Autowired private PasswordHasherPort hasher;
-
-  @Value("${local.server.port}")
-  private int port;
 
   private String apiKey;
 
@@ -70,7 +64,6 @@ class TsdExtractionSmokeTest {
     k.setEnabled(true);
     k.setCreatedAt(Instant.now());
     keys.save(k);
-    System.out.println("[TsdExtractionSmokeTest] port=" + port);
     System.out.println("[TsdExtractionSmokeTest] extractor=" + extractor.getClass().getName());
   }
 
@@ -79,10 +72,6 @@ class TsdExtractionSmokeTest {
     byte[] tsdBytes =
         new ClassPathResource("assets/tsd/sample-rfc5544.tsd").getInputStream().readAllBytes();
 
-    var headers = new HttpHeaders();
-    headers.set("X-API-Key", apiKey);
-    headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-
     MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
     body.add(
         "file",
@@ -90,30 +79,34 @@ class TsdExtractionSmokeTest {
                 "file", "sample-rfc5544.tsd", "application/octet-stream", tsdBytes)
             .getResource());
 
-    HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
+    EntityExchangeResult<String> response = extract(body);
 
-    ResponseEntity<String> response =
-        rest.postForEntity(
-            "http://localhost:" + port + "/api/v1/extractions", request, String.class);
+    System.out.println("[TsdExtractionSmokeTest] status=" + response.getStatus());
+    System.out.println("[TsdExtractionSmokeTest] body=" + response.getResponseBody());
 
-    System.out.println("[TsdExtractionSmokeTest] status=" + response.getStatusCode());
-    System.out.println("[TsdExtractionSmokeTest] body=" + response.getBody());
-
-    assertThat(response.getStatusCode())
+    assertThat(response.getStatus())
         .as("TSD extraction via RecursiveExtractionAdapter")
         .isEqualTo(HttpStatus.OK);
 
-    assertThat(response.getBody()).isNotNull().isNotEmpty();
+    assertThat(response.getResponseBody()).isNotNull().isNotEmpty();
 
     // Regression: the extraction endpoint streams via StreamingResponseBody, whose completion
     // triggers an ASYNC dispatch through the security filter chain. If the API-key filter does
     // not persist the security context for that dispatch, the server throws after the response
     // is committed and aborts the keep-alive connection, breaking the NEXT request on it.
-    ResponseEntity<String> followUp =
-        rest.postForEntity(
-            "http://localhost:" + port + "/api/v1/extractions", request, String.class);
-    assertThat(followUp.getStatusCode())
+    EntityExchangeResult<String> followUp = extract(body);
+    assertThat(followUp.getStatus())
         .as("keep-alive connection must survive the streaming response's async dispatch")
         .isEqualTo(HttpStatus.OK);
+  }
+
+  private EntityExchangeResult<String> extract(MultiValueMap<String, Object> body) {
+    return rest.post()
+        .uri("/api/v1/extractions")
+        .header("X-API-Key", apiKey)
+        .contentType(MediaType.MULTIPART_FORM_DATA)
+        .body(body)
+        .exchange()
+        .returnResult(String.class);
   }
 }

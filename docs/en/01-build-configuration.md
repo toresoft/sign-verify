@@ -6,7 +6,7 @@
 
 | Requirement | Version | Notes |
 |-------------|---------|-------|
-| JDK | **21** | `maven.compiler.source`/`target` = 21 in `pom.xml` |
+| JDK | **25** | `maven.compiler.source`/`target` = 25 in `pom.xml` |
 | Maven | 3.9+ | no committed wrapper; use a system `mvn` |
 | PostgreSQL | 16 (runtime) | tests/dev use in-memory H2 |
 | Docker | optional | for integration tests (Testcontainers) and deployment |
