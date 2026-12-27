@@ -8,7 +8,7 @@
 
 > 🇮🇹 **Questo documento è in italiano.** · 🇬🇧 [Read this in English](README.md)
 
-> Servizio REST per la **verifica di firme elettroniche eIDAS** (PAdES, CAdES, XAdES, JAdES, ASiC), basato su Spring Boot 4.1 e sulla libreria europea **DSS 6.5**, con gestione delle Trusted List UE (LOTL/TSL).
+> Servizio REST per la **verifica di firme elettroniche eIDAS** (PAdES, CAdES, XAdES, JAdES, ASiC), basato su Spring Boot 4.2 e sulla libreria europea **DSS 6.5.2**, con gestione delle Trusted List UE (LOTL/TSL).
 
 ---
 
@@ -120,7 +120,7 @@ Il database è gestito da Flyway (`db/migration`), con Hibernate in `ddl-auto: v
 
 ### Prerequisiti
 
-- JDK 21, per esempio installato con SDKMAN, e Maven 3.9 o successivo
+- JDK 25, per esempio installato con SDKMAN, e Maven 3.9 o successivo
 - Docker e Docker Compose, per gli ambienti in container
 
 ### a) Sviluppo sulla macchina locale (H2 in memoria)
