@@ -20,7 +20,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -29,23 +29,19 @@
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <dss.version>6.5.1</dss.version>
+        <dss.version>6.5.2</dss.version>
         <resilience4j.version>2.4.0</resilience4j.version>
-        <shedlock.version>7.12.0</shedlock.version>
-        <wiremock.version>3.13.2</wiremock.version>
+        <shedlock.version>7.13.0</shedlock.version>
+        <wiremock.version>3.13.3</wiremock.version>
         <archunit.version>1.5.1</archunit.version>
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
-        <openapi-generator.version>7.28.0</openapi-generator.version>
+        <openapi-generator.version>7.29.0</openapi-generator.version>
         <spotless.version>3.12.0</spotless.version>
         <jacoco.version>0.8.16</jacoco.version>
-        <sentry.version>8.67.0</sentry.version>
-        <!-- pgjdbc is managed by the Spring Boot parent (postgresql.version=42.7.14). Override the
-             property to 42.7.15, the current release. 42.7.12 fixed CVE-2026-54291 (silent SCRAM
-             channel-binding downgrade); keep the override at or above that floor. -->
-        <postgresql.version>42.7.15</postgresql.version>
+        <sentry.version>8.69.1</sentry.version>
         <!-- AWS SDK v2 is NOT managed by the Spring Boot parent; pin the BOM explicitly. Used by
              the S3 DocumentStoragePort adapter (see app.storage.type=s3). -->
-        <awssdk.version>2.60.0</awssdk.version>
+        <awssdk.version>2.61.7</awssdk.version>
     </properties>
 
     <dependencyManagement>
@@ -72,11 +68,11 @@
                 <scope>import</scope>
             </dependency>
             <!-- Pin JUnit Jupiter/Platform to the parent's junit-jupiter.version (6.1.3 in Spring
-                 Boot 4.2): the dss-bom imported above inherits a junit-bom 5.14.4 import from its
+                 Boot 4.2): the dss-bom imported above inherits a junit-bom 5.14.5 import from its
                  sd-dss parent, which lacks computeIfAbsent(Object,Function,Class) and breaks
                  Spring's test extensions. These must be direct dependencyManagement entries, not a
                  junit-bom import: an imported BOM does not override versions already managed, so a
-                 junit-bom import silently reverts to 5.14.4 and breaks the test launcher. -->
+                 junit-bom import silently reverts to 5.14.5 and breaks the test launcher. -->
             <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter</artifactId>
@@ -252,8 +248,7 @@
              dot in rfc822Name / URI) and CVE-2026-13506 (lazy ASN.1 sequence forcing resets the
              nesting-depth guard), both fixed in 1.85. 1.85 rejects trailing bytes after the CMS
              SignedData, which DSS 6.4 passed through from the zero-padded PAdES /Contents, so the
-             bump requires DSS 6.5 or later (DSS 6.5.1 is built against BouncyCastle 1.86; 1.87 is the
-             current release). bcprov and bcpkix are kept on
+             bump requires DSS 6.5 or later (DSS 6.5.2 is built against BouncyCastle 1.87). bcprov and bcpkix are kept on
              the same release as DSS (bcpkix pulls bcutil at its own version) to avoid a
              mixed-version provider. -->
         <dependency>
@@ -340,7 +335,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>3.2.1</version>
+            <version>3.3.1</version>
         </dependency>
         <dependency>
             <groupId>org.openapitools</groupId>
